@@ -8,16 +8,15 @@ name: publish
 on:
   repository_dispatch:
     types: [release]
-  push: # a change here republishes too
+  push:
     branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write    # deploy the site
+  pages: write
   id-token: write # prove the deploy comes from this workflow
 
-# One publish at a time; a newer one wins.
 concurrency:
   group: publish
   cancel-in-progress: true

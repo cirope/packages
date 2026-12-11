@@ -57,30 +57,29 @@ docker run --rm --network "$net" fedora:latest bash -euc '
 	rpm -q --qf "%{NAME} %{VERSION} signed: %{RSAHEADER:pgpsig}\n" trk
 	trk --version
 '
-# install.sh: the package repository where there is one, the release
-# binary elsewhere.
-installs() {
+
+test_install_script() {
 	echo "== install.sh ($1)"
 	docker run --rm --network "$net" ${PLATFORM:+--platform "$PLATFORM"} "$2" sh -euc "$3"'
 		trk --version >/dev/null'
 }
-installs "Ubuntu, as a sudoer" ubuntu:24.04 '
+test_install_script "Ubuntu, as a sudoer" ubuntu:24.04 '
 	apt-get update -qq >/dev/null && apt-get install -qq -y curl sudo >/dev/null
 	useradd -m dev && echo "dev ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/dev
 	su dev -c "curl -fsSL '"$url"'/trk/install.sh | sh"
 	test -f /etc/apt/sources.list.d/hullop.list'
-installs Fedora fedora:latest '
+test_install_script Fedora fedora:latest '
 	curl -fsSL '"$url"'/trk/install.sh | sh
 	test -f /etc/yum.repos.d/hullop.repo'
-installs openSUSE opensuse/tumbleweed '
+test_install_script openSUSE opensuse/tumbleweed '
 	command -v curl >/dev/null || zypper -q -n install curl >/dev/null
 	curl -fsSL '"$url"'/trk/install.sh | sh
 	zypper -q repos hullop >/dev/null'
-installs "Alpine, with wget" alpine:latest '
+test_install_script "Alpine, with wget" alpine:latest '
 	wget -qO- '"$url"'/trk/install.sh | sh
 	apk info -e trk >/dev/null'
 # Arch publishes amd64 images only.
-PLATFORM=linux/amd64 installs "Arch, the binary" archlinux:latest '
+PLATFORM=linux/amd64 test_install_script "Arch, the binary" archlinux:latest '
 	curl -fsSL '"$url"'/trk/install.sh | sh
 	test -x /usr/local/bin/trk'
 echo "== ok"

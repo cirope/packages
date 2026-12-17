@@ -1,13 +1,13 @@
 #!/bin/sh
 # Installs Mawida BP on an Ubuntu 26.04 or Debian 13 server (amd64, arm64):
 #
-#   curl -fsSL @URL@/mawidabp/install.sh | sh -s -- '<buzón link>' [options]
+#   curl -fsSL @URL@/mawidabp/install.sh | sh [-s -- options]
 #
-# It checks the server, installs Docker from Hullop's repository, saves the
-# client's bundle from the Buzón link (read once) in /etc/mawidabp, pulls
-# the client's Mawida BP image and runs its installer, bin/install. Running
-# it again skips what is done and opens bin/install again. --help lists the
-# options.
+# It checks the server, installs Docker from Hullop's repository, asks for
+# the Buzón link and saves the client's bundle from it (read once) in
+# /etc/mawidabp, pulls the client's Mawida BP image and runs its installer,
+# bin/install. Running it again skips what is done and opens bin/install
+# again. --help lists the options.
 set -eu
 
 URL=@URL@
@@ -49,6 +49,9 @@ write_file() {
 usage() {
 	cat <<'USAGE'
 usage: install.sh [<buzón link>] [options]
+
+With no link and no --license-file, it asks for the link on the terminal,
+which keeps it out of the process list. Pass it only for unattended runs.
 
   --channel prod|test         image channel to pull (default prod)
   --version X                 pull the fixed <channel>-X tag
@@ -226,6 +229,12 @@ bundle_valid() {
 
 has_tty() { (: </dev/tty) 2>/dev/null; }
 
+ask_link() {
+	printf 'Buzón link: ' >/dev/tty
+	read -r answer </dev/tty || answer=''
+	printf '%s' "$answer"
+}
+
 ask_passphrase() {
 	printf 'Passphrase for the Buzón link: ' >/dev/tty
 	stty -echo </dev/tty 2>/dev/null || true
@@ -320,6 +329,9 @@ obtain_bundle() {
 	dest=$1
 	[ ! -e "$dest" ] || return 0
 	fallback=$license_file$registry_key$registry$tlm_dsn
+	if [ -z "$link$fallback" ] && has_tty; then
+		link=$(ask_link)
+	fi
 	if [ -n "$link" ] && [ -n "$fallback" ]; then
 		die "give either a Buzón link or --license-file, --registry-key and --registry, not both"
 	elif [ -n "$link" ]; then

@@ -11,6 +11,12 @@ BODY = (
     b"REGISTRY_REPOSITORY=mw2/install-test\n"
     b"REGISTRY_ACCESS_KEY_ID=AKIATEST\n"
     b"REGISTRY_SECRET_ACCESS_KEY=se/cr+et=\n"
+    b"SMTP_ADDRESS=smtp.example.com\n"
+    b"SMTP_PORT=587\n"
+    b"SMTP_USER_NAME=mawidabp\n"
+    b"SMTP_PASSWORD=p@ss w=rd#1\n"
+    b"SMTP_DOMAIN=example.com\n"
+    b"EMAIL_ADDRESS=no-reply@example.com\n"
 )
 
 requests = 0

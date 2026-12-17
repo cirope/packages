@@ -13,6 +13,7 @@ while IFS=$'\t' read -r _ item _ _; do
 done <"$sites"
 grep -q 'id="en"' "$page"
 if grep -qE '@(SITES|URL)' "$page"; then echo "placeholders left in the page"; exit 1; fi
-grep -qF "sh -s -- '&lt;" "$page" || { echo "the link in the install command is quoted"; exit 1; }
+[ "$(grep -cF 'install.sh | sh</code>' "$page")" -ge 2 ] || { echo "the install command asks for the link, in both languages"; exit 1; }
+if grep -qF "sh -s -- '&lt;" "$page"; then echo "no command puts the link where ps shows it"; exit 1; fi
 grep -qF 'curl -x http://' "$page" || { echo "the proxy install command reaches install.sh through the proxy"; exit 1; }
 grep -qF -- '--cacert' "$page" || { echo "the proxy install command trusts the proxy's CA"; exit 1; }

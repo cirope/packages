@@ -29,19 +29,18 @@
 </ul>
 
 <h3>Instalar</h3>
-<p>Con el enlace del Buzón que recibió el cliente:</p>
-<pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;enlace del Buzón&gt;'</code></pre>
-<p>Mantenga las comillas simples: el enlace lleva <code>&amp;</code> y <code>?</code>, que la terminal interpretaría.</p>
+<pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh</code></pre>
+<p>Pide el enlace del Buzón que recibió el cliente: péguelo y presione Enter.</p>
 <p>Sin enlace, con la licencia y la clave del registro:</p>
 <pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh -s -- \
   --license-file licencia.txt --registry-key ID:SECRETO --registry HOST/REPOSITORIO</code></pre>
-<p><code>--channel test</code> instala el canal de prueba. Ejecutarlo de nuevo vuelve a abrir el instalador sin pedir nada más.</p>
+<p><code>sh -s -- --channel test</code> instala el canal de prueba. Ejecutarlo de nuevo vuelve a abrir el instalador sin pedir nada más.</p>
 
 <h3>A través de un proxy</h3>
 <p>Si la salida a internet pasa por un proxy HTTP(S), el primer <code>curl</code> también tiene que usarlo:</p>
-<pre><code>curl -x http://host:puerto -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;enlace del Buzón&gt;' --proxy http://host:puerto</code></pre>
+<pre><code>curl -x http://host:puerto -fsSL @URL@/mawidabp/install.sh | sh -s -- --proxy http://host:puerto</code></pre>
 <p>Si el proxy inspecciona TLS, agregue su CA a los dos:</p>
-<pre><code>curl -x http://host:puerto --cacert ca.pem -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;enlace del Buzón&gt;' --proxy http://host:puerto --ca-file ca.pem</code></pre>
+<pre><code>curl -x http://host:puerto --cacert ca.pem -fsSL @URL@/mawidabp/install.sh | sh -s -- --proxy http://host:puerto --ca-file ca.pem</code></pre>
 <p>Los mismos sitios deben estar permitidos en el proxy.</p>
 
 <h3>Sitios para instalar y actualizar</h3>
@@ -71,19 +70,18 @@
 </ul>
 
 <h3>Install</h3>
-<p>With the Buzón link the client received:</p>
-<pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;Buzón link&gt;'</code></pre>
-<p>Keep the single quotes: the link has <code>&amp;</code> and <code>?</code> in it, which the shell would interpret.</p>
+<pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh</code></pre>
+<p>It asks for the Buzón link the client received: paste it and press Enter.</p>
 <p>With no link, with the license and the registry key:</p>
 <pre><code>curl -fsSL @URL@/mawidabp/install.sh | sh -s -- \
   --license-file license.txt --registry-key ID:SECRET --registry HOST/REPOSITORY</code></pre>
-<p><code>--channel test</code> installs the test channel. Running it again opens the installer again, asking for nothing else.</p>
+<p><code>sh -s -- --channel test</code> installs the test channel. Running it again opens the installer again, asking for nothing else.</p>
 
 <h3>Through a proxy</h3>
 <p>If outbound traffic goes through an HTTP(S) proxy, the first <code>curl</code> has to use it too:</p>
-<pre><code>curl -x http://host:port -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;Buzón link&gt;' --proxy http://host:port</code></pre>
+<pre><code>curl -x http://host:port -fsSL @URL@/mawidabp/install.sh | sh -s -- --proxy http://host:port</code></pre>
 <p>If the proxy inspects TLS, add its CA to both:</p>
-<pre><code>curl -x http://host:port --cacert ca.pem -fsSL @URL@/mawidabp/install.sh | sh -s -- '&lt;Buzón link&gt;' --proxy http://host:port --ca-file ca.pem</code></pre>
+<pre><code>curl -x http://host:port --cacert ca.pem -fsSL @URL@/mawidabp/install.sh | sh -s -- --proxy http://host:port --ca-file ca.pem</code></pre>
 <p>The same sites must be allowed through the proxy.</p>
 
 <h3>Sites to install and update</h3>

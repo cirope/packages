@@ -7,6 +7,7 @@ read_bundle_link "$B/ok?x=1&y=2" "" "$d/bundle.env"
 assert_eq "$(curl -fsS "$B/body")" "$(cat "$d/bundle.env")" "stored as received"
 assert_mode 600 "$d/bundle.env"
 bundle_valid "$d/bundle.env" || fail "a full bundle is valid"
+grep -qx 'SMTP_PASSWORD=p@ss w=rd#1' "$d/bundle.env" || fail "keys beyond the required ones kept"
 
 read_bundle_link "$B/pass" pw "$d/p.env"
 bundle_valid "$d/p.env" || fail "passphrase sent"
@@ -48,3 +49,7 @@ license_file="$d/lic"
 assert_fails "link plus fallback" obtain_bundle "$d/new.env"
 link='' license_file='' registry_key='' registry=''
 assert_fails "neither link nor fallback" obtain_bundle "$d/new.env"
+printf ' %s \n' "$B/ok" | script -qec "MAWIDABP_INSTALL_AS_LIBRARY=1 sh -c '. /tmp/mawidabp-install.sh; parse_args; obtain_bundle $d/asked.env'" /dev/null >"$d/tty" ||
+	fail "with no link, asks for it on the terminal: $(cat "$d/tty")"
+grep -q 'Buzón link: ' "$d/tty" || fail "prompted for the link"
+bundle_valid "$d/asked.env" || fail "the pasted link read, spaces trimmed"

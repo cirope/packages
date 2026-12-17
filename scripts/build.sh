@@ -4,7 +4,11 @@
 # The publish workflow runs it and serves the result on GitHub Pages;
 # scripts/test.sh runs it against real package managers.
 #
-#   KEY=<signing key> scripts/build.sh <packages dir> <site dir> <site url>
+#   KEY=<signing key> scripts/build.sh <packages dir> <site dir> <site url> [<mirror dir>]
+#
+# The apt suite "stable" serves the packages given. A mirror dir, as
+# scripts/mirror-docker.sh writes it, adds a suite per system (resolute,
+# trixie) with that system's packages and the given ones.
 #
 # KEY names the signing key in gpg's keyring. Needs apt-ftparchive
 # (apt-utils), createrepo_c, rpmsign (rpm) and gpg.
@@ -14,14 +18,15 @@
 # to pin or roll back to.
 set -euo pipefail
 
-if [ $# -ne 3 ] || [ -z "${KEY:-}" ]; then
-	echo "usage: KEY=<signing key> $0 <packages dir> <site dir> <site url>" >&2
+if { [ $# -ne 3 ] && [ $# -ne 4 ]; } || [ -z "${KEY:-}" ]; then
+	echo "usage: KEY=<signing key> $0 <packages dir> <site dir> <site url> [<mirror dir>]" >&2
 	exit 2
 fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 pkgs=$(cd "$1" && pwd)
 site=$2
 url=${3%/}
+mirror=${4:+$(cd "$4" && pwd)}
 
 shopt -s nullglob
 debs=("$pkgs"/*.deb)
@@ -30,6 +35,8 @@ if [ ${#debs[@]} -eq 0 ] || [ ${#rpms[@]} -eq 0 ]; then
 	echo "$0: no .deb or no .rpm in $pkgs" >&2
 	exit 1
 fi
+
+mawidabp_default_registry=030650017690.dkr.ecr.us-east-1.amazonaws.com
 
 sign() { gpg --batch --yes --local-user "$KEY" "$@"; }
 
@@ -52,29 +59,96 @@ write_install_scripts() {
 	done
 }
 
+mirrored_codenames() {
+	[ -n "$mirror" ] || return 0
+	for dir in "$mirror"/*/; do
+		basename "$dir"
+	done
+}
+
+write_suite() (
+	suite=$1
+	shift
+	cd "$site/apt"
+	for arch in amd64 arm64; do
+		dir=dists/$suite/main/binary-$arch
+		mkdir -p "$dir"
+		for pool in "$@"; do
+			apt-ftparchive --arch "$arch" packages "$pool"
+		done >"$dir/Packages"
+		gzip -9kn "$dir/Packages"
+	done
+	apt-ftparchive \
+		-o APT::FTPArchive::Release::Origin=Hullop \
+		-o APT::FTPArchive::Release::Label=Hullop \
+		-o APT::FTPArchive::Release::Suite="$suite" \
+		-o APT::FTPArchive::Release::Codename="$suite" \
+		-o APT::FTPArchive::Release::Architectures="amd64 arm64" \
+		-o APT::FTPArchive::Release::Components=main \
+		release "dists/$suite" >Release.tmp
+	mv Release.tmp "dists/$suite/Release"
+	sign --clearsign --output "dists/$suite/InRelease" "dists/$suite/Release"
+	sign --armor --detach-sign --output "dists/$suite/Release.gpg" "dists/$suite/Release"
+)
+
+write_mawidabp_installer() {
+	mkdir -p "$site/mawidabp"
+	awk -v sites="$root/mawidabp/sites.tsv" '
+		$0 == "@SITES_TSV@" { while ((getline line < sites) > 0) print line; next }
+		{ print }
+	' "$root/mawidabp/install.sh" |
+		sed -e "s|@URL@|$url|g" -e "s|@DEFAULT_REGISTRY@|$mawidabp_default_registry|g" \
+			>"$site/mawidabp/install.sh"
+}
+
+sites_html() {
+	language=$1 group=$2
+	column=4
+	[ "$language" = es ] && column=3
+	packages_host=${url#*://}
+	region=${mawidabp_default_registry#*.dkr.ecr.}
+	awk -F '\t' -v group="$group" -v column="$column" -v packages="${packages_host%%/*}" \
+		-v registry="$mawidabp_default_registry" -v region="${region%.amazonaws.com}" '
+		function escape(text) {
+			gsub(/&/, "\\&amp;", text)
+			gsub(/</, "\\&lt;", text)
+			gsub(/>/, "\\&gt;", text)
+			return text
+		}
+		function fill(text) {
+			gsub(/\{registry\}/, registry, text)
+			gsub(/\{region\}/, region, text)
+			gsub(/\{packages\}/, packages, text)
+			return escape(text)
+		}
+		BEGIN { print "<ul>" }
+		$1 == group { printf "\t<li><code>%s</code>: %s</li>\n", fill($2), fill($column) }
+		END { print "</ul>" }
+	' "$root/mawidabp/sites.tsv"
+}
+
+write_mawidabp_page() {
+	mkdir -p "$site/mawidabp"
+	while IFS= read -r line; do
+		if [[ $line =~ ^@SITES:([a-z]+):([a-z]+)@$ ]]; then
+			sites_html "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+		else
+			printf '%s\n' "${line//@URL@/$url}"
+		fi
+	done <"$root/mawidabp/index.html" >"$site/mawidabp/index.html"
+}
+
 build_apt_repository() {
-	mkdir -p "$site/apt/pool"
-	cp "${debs[@]}" "$site/apt/pool/"
-	(
-		cd "$site/apt"
-		for arch in amd64 arm64; do
-			dir=dists/stable/main/binary-$arch
-			mkdir -p "$dir"
-			apt-ftparchive --arch "$arch" packages pool >"$dir/Packages"
-			gzip -9kn "$dir/Packages"
-		done
-		apt-ftparchive \
-			-o APT::FTPArchive::Release::Origin=Hullop \
-			-o APT::FTPArchive::Release::Label=Hullop \
-			-o APT::FTPArchive::Release::Suite=stable \
-			-o APT::FTPArchive::Release::Codename=stable \
-			-o APT::FTPArchive::Release::Architectures="amd64 arm64" \
-			-o APT::FTPArchive::Release::Components=main \
-			release dists/stable >Release.tmp
-		mv Release.tmp dists/stable/Release
-		sign --clearsign --output dists/stable/InRelease dists/stable/Release
-		sign --armor --detach-sign --output dists/stable/Release.gpg dists/stable/Release
-	)
+	mkdir -p "$site/apt/pool/main"
+	cp "${debs[@]}" "$site/apt/pool/main/"
+	for codename in $(mirrored_codenames); do
+		mkdir -p "$site/apt/pool/$codename"
+		cp "$mirror/$codename"/*.deb "$site/apt/pool/$codename/"
+	done
+	write_suite stable pool/main
+	for codename in $(mirrored_codenames); do
+		write_suite "$codename" "pool/$codename" pool/main
+	done
 }
 
 build_rpm_repository() {
@@ -112,6 +186,8 @@ site=$(cd "$site" && pwd)
 
 export_public_key
 write_install_scripts
+write_mawidabp_installer
+write_mawidabp_page
 build_apt_repository
 build_rpm_repository
 redirect_browsers_to_readme

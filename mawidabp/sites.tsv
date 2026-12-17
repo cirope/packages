@@ -1,0 +1,16 @@
+install	{packages}	Script de instalación y repositorio apt de Hullop, con Docker.	Install script and Hullop's apt repository, with Docker.
+install	secrets.hullop.com	Lectura única del paquete de credenciales (el enlace del Buzón).	One-time read of the credentials bundle (the Buzón link).
+install	api.ecr.{region}.amazonaws.com	Inicio de sesión en el registro de imágenes.	Image registry login.
+install	{registry}	Imágenes de Mawida BP.	Mawida BP images.
+install	prod-{region}-starport-layer-bucket.s3.{region}.amazonaws.com	Capas de las imágenes.	Image layers.
+install	archive.ubuntu.com, security.ubuntu.com, ports.ubuntu.com, deb.debian.org, security.debian.org	Paquetes base de la distribución, o el espejo propio del cliente.	The distribution's base packages, or the client's own mirror.
+install	acme-v02.api.letsencrypt.org	Certificados de Let's Encrypt, solo si se elige Let's Encrypt.	Let's Encrypt certificates, only when Let's Encrypt is chosen.
+inbound	443/tcp	HTTPS, con Let's Encrypt o con certificado propio.	HTTPS, with Let's Encrypt or the client's own certificate.
+inbound	80/tcp	Con Let's Encrypt, requerido para su desafío. Con certificado propio, recomendado, para que los enlaces http:// redirijan. Sin certificado ("none"), solo desde el proxy HTTPS del cliente, que termina TLS.	With Let's Encrypt, required for its challenge. With the client's own certificate, recommended, so that http:// links redirect. With no certificate ("none"), only from the client's HTTPS proxy, which terminates TLS.
+app	SMTP	El servidor de correo que configure el cliente.	The mail server the client configures.
+app	Tlm	Telemetría, cuando está activada.	Telemetry, when it is on.
+app	S3	Cuando los archivos se guardan en S3.	When files live in S3.
+app	AI APIs	Los proveedores de IA que agregue un administrador.	The AI providers an admin adds.
+app	LDAP / SAML	Cuando el cliente usa inicio de sesión centralizado.	When the client uses central sign-in.
+model	registry.ollama.ai	Modelo de búsqueda semántica bge-m3. Solo en la fase 1.	The bge-m3 semantic search model. Phase 1 only.
+model	dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com	Descarga del modelo (1,1 GB), redirigida desde registry.ollama.ai. Solo en la fase 1.	The model download (1.1 GB), redirected from registry.ollama.ai. Phase 1 only.

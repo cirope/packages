@@ -1,15 +1,18 @@
 name: publish
 
 # Rebuilds the apt and dnf repositories from the latest trk and tlm
-# releases and publishes them on GitHub Pages (https://packages.hullop.com).
-# trk-cli's and tlm-cli's release workflows start it, and so does a push
-# to master; it can also be run by hand.
+# releases and Docker's current packages, and publishes them on GitHub Pages
+# (https://packages.hullop.com). trk-cli's and tlm-cli's release workflows
+# start it, and so does a push to master; a weekly run picks up Docker's
+# releases, and it can also be run by hand.
 
 on:
   repository_dispatch:
     types: [release]
   push:
     branches: [master]
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -42,13 +45,15 @@ jobs:
             gh release download --repo "cirope/$product-cli" --dir "$RUNNER_TEMP/pkgs" \
               --pattern "${product}_linux_*.deb" --pattern "${product}_linux_*.rpm"
           done
+      - name: Docker mirror
+        run: scripts/mirror-docker.sh "$RUNNER_TEMP/mirror"
       - name: Build
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
           KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
-          KEY=$KEY scripts/build.sh "$RUNNER_TEMP/pkgs" site https://packages.hullop.com
+          KEY=$KEY scripts/build.sh "$RUNNER_TEMP/pkgs" site https://packages.hullop.com "$RUNNER_TEMP/mirror"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
